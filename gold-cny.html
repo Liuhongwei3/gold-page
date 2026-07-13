@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>黄金人民币价格 · 行情与交易参考</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#141924; --panel2:#1b2130; --line:#232b3a;
+    --txt:#e6ebf5; --muted:#8b97ad; --gold:#ffcf5c; --gold2:#f0b429;
+    --up:#ff5c72; --down:#22c993; /* 中国习惯：涨红跌绿 */
+    --accent:#5b8cff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1a2233 0,var(--bg) 55%);
+    color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5;padding:16px;min-height:100vh;
+  }
+  .wrap{max-width:1040px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  h1{font-size:20px;margin:0;display:flex;align-items:center;gap:10px}
+  h1 .dot{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold2)}
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+  .toolbar button{cursor:pointer}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px 12px;font-size:13px}
+  .btn:hover{border-color:var(--accent)}
+  .switch{display:flex;align-items:center;gap:6px;user-select:none;cursor:pointer}
+  .card{background:linear-gradient(180deg,var(--panel),#0f1420);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .price-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px}
+  @media(max-width:720px){.price-grid{grid-template-columns:1fr 1fr}}
+  .metric .label{font-size:12px;color:var(--muted);margin-bottom:4px}
+  .metric .big{font-size:34px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .metric .sub{font-size:13px;color:var(--muted)}
+  .unit{font-size:15px;color:var(--muted);font-weight:500;margin-left:4px}
+  .change{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+  .ranges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .range{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 15px;font-size:13px;cursor:pointer;transition:.15s}
+  .range:hover{color:var(--txt)}
+  .range.active{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#20160a;border-color:var(--gold2);font-weight:700}
+  .chart-box{position:relative;width:100%;height:360px}
+  @media(max-width:720px){.chart-box{height:300px}}
+  canvas{width:100%;height:100%;display:block}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+  .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+  .tip{position:absolute;pointer-events:none;background:rgba(10,14,22,.95);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--txt);transform:translate(-50%,-115%);white-space:nowrap;opacity:0;transition:opacity .08s;z-index:5}
+  .tip .d{color:var(--muted);margin-bottom:2px}
+  .tip .p{font-weight:700;font-size:14px}
+  h2{font-size:16px;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+  h2 .bar{width:4px;height:16px;border-radius:2px;background:var(--gold)}
+  .signal{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;font-weight:600;margin-bottom:14px;border:1px solid var(--line)}
+  .signal .badge{padding:4px 12px;border-radius:999px;font-size:13px}
+  .tp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:720px){.tp-grid{grid-template-columns:1fr}}
+  .tp{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .tp h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:6px}
+  .tp .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+  .tp .n{font-size:12px;color:var(--muted);margin-top:4px}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;background:#22304d;color:#9db4ff}
+  ul.rules{margin:6px 0 0;padding-left:18px;font-size:13px;color:#c7d0e0}
+  ul.rules li{margin-bottom:6px}
+  .disc{font-size:12px;color:var(--muted);margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+  .err{background:#3a1720;border:1px solid #6b2130;color:#ffb3bf;padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:12px;display:none}
+  .loading{color:var(--muted);font-size:13px}
+  .src{font-size:11px;color:var(--muted)}
+  a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="dot"></span>黄金 · 人民币价格</h1>
+    <div class="toolbar">
+      <span id="updated">加载中…</span>
+      <label class="switch"><input type="checkbox" id="auto" /> 自动刷新</label>
+      <button class="btn" id="refresh">刷新</button>
+    </div>
+  </header>
+
+  <div class="err" id="err"></div>
+
+  <!-- 价格面板 -->
+  <div class="card">
+    <div class="price-grid">
+      <div class="metric">
+        <div class="label">现价（人民币 / 克）</div>
+        <div class="big"><span id="pxGram">--</span><span class="unit">元/克</span></div>
+        <div class="sub"><span id="pxOunce">--</span> 元/盎司 · <span id="pxUsd">--</span> 美元/盎司</div>
+      </div>
+      <div class="metric">
+        <div class="label">24 小时涨跌</div>
+        <div class="big"><span class="change" id="chg">--</span></div>
+        <div class="sub" id="chgAbs">--</div>
+      </div>
+      <div class="metric">
+        <div class="label">区间高 / 低（元/克）</div>
+        <div class="big" style="font-size:22px"><span id="rHigh">--</span></div>
+        <div class="sub">最低 <span id="rLow">--</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 走势图 -->
+  <div class="card">
+    <div class="ranges" id="ranges"></div>
+    <div class="chart-box">
+      <canvas id="chart"></canvas>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--gold)"></i>金价（元/克）</span>
+      <span id="legMa"><i style="background:var(--accent)"></i><span id="maLabel">移动均线 MA</span></span>
+      <span class="src">数据：CoinGecko（PAX Gold，锚定 1 盎司实物黄金）· 仅供参考</span>
+    </div>
+  </div>
+
+  <!-- 交易参考 -->
+  <div class="card">
+    <h2><span class="bar"></span>交易参考（自动技术分析）</h2>
+    <div class="signal" id="signal">
+      <span class="badge" id="sigBadge">分析中</span>
+      <span id="sigText" class="loading">正在根据历史数据计算趋势与买卖点位…</span>
+    </div>
+    <div class="tp-grid">
+      <div class="tp">
+        <h3>买入参考区间 <span class="tag">逢低分批</span></h3>
+        <div class="v"><span id="buyLow">--</span> ~ <span id="buyHigh">--</span> <span class="unit">元/克</span></div>
+        <div class="n" id="buyNote">支撑位附近或回踩均线时分批建仓</div>
+      </div>
+      <div class="tp">
+        <h3>卖出 / 减仓参考 <span class="tag">逢高兑现</span></h3>
+        <div class="v"><span id="sellPx">--</span> <span class="unit">元/克</span></div>
+        <div class="n" id="sellNote">接近压力位或超买时逐步减仓</div>
+      </div>
+      <div class="tp">
+        <h3>止损参考 <span class="tag">控制风险</span></h3>
+        <div class="v"><span id="stopPx">--</span> <span class="unit">元/克</span></div>
+        <div class="n" id="stopNote">跌破支撑且站不回时离场</div>
+      </div>
+      <div class="tp">
+        <h3>关键指标</h3>
+        <div class="n" style="font-size:13px;line-height:1.9">
+          RSI(14)：<b id="rsi">--</b> <span id="rsiState"></span><br/>
+          MA20：<b id="ma20">--</b> · MA50：<b id="ma50">--</b>（元/克）<br/>
+          支撑：<b id="support">--</b> · 压力：<b id="resist">--</b>
+        </div>
+      </div>
+    </div>
+    <div class="tp" style="margin-top:12px">
+      <h3>交易原则</h3>
+      <ul class="rules" id="ruleList"></ul>
+    </div>
+    <div class="disc">
+      ⚠️ 免责声明：本页所有数据来自公开第三方接口，金价以国际现货黄金（PAX Gold）换算，可能与国内实物金/银行纸黄金存在价差；技术分析与买卖点位由程序自动计算，<b>仅供学习参考，不构成任何投资建议</b>。投资有风险，入市需谨慎。
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const OZ = 31.1034768;                 // 1 金衡盎司 = 31.1034768 克
+const CG = "https://api.coingecko.com/api/v3";
+// maDays：图表上叠加的“N 日均线”（按每日点数自动换算窗口），null 表示不叠加
+const RANGES = [
+  {key:"1",  label:"1天",  maDays:null},
+  {key:"7",  label:"1周",  maDays:null},
+  {key:"30", label:"1月",  maDays:5},
+  {key:"90", label:"3月",  maDays:10},
+  {key:"180",label:"6月",  maDays:20},
+  {key:"365",label:"1年",  maDays:20},
+];
+let curRange = "90";
+let series = [];        // 图表用：[{t, gram, ounce}]
+let daily = [];         // 分析用：日线 [{t, gram, ounce}]
+let live = null;        // {cny_ounce, chg24, usd_ounce}
+let hoverIdx = -1;
+
+const $ = id => document.getElementById(id);
+const fmt = (n,d=2) => (n==null||isNaN(n)) ? "--" : Number(n).toLocaleString("zh-CN",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+/* ---------------- 数据获取（含容错与缓存） ---------------- */
+async function jget(url){
+  const r = await fetch(url, {cache:"no-store"});
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  return r.json();
+}
+
+async function fetchLive(){
+  // 主：CoinGecko 简单价格（人民币 + 美元 + 24h 涨跌）
+  try{
+    const d = await jget(`${CG}/simple/price?ids=pax-gold&vs_currencies=cny,usd&include_24hr_change=true`);
+    const g = d["pax-gold"];
+    if(g && g.cny){
+      return {cny_ounce:g.cny, usd_ounce:g.usd, chg24:g.cny_24h_change};
+    }
+  }catch(e){ console.warn("live coingecko fail", e); }
+  // 备：gold-api.com（美元/盎司）× 汇率
+  try{
+    const [gd, fx] = await Promise.all([
+      jget("https://api.gold-api.com/price/XAU"),
+      jget("https://open.er-api.com/v6/latest/USD")
+    ]);
+    const usd = gd.price, rate = fx.rates && fx.rates.CNY;
+    if(usd && rate) return {cny_ounce:usd*rate, usd_ounce:usd, chg24:null};
+  }catch(e){ console.warn("live fallback fail", e); }
+  return null;
+}
+
+async function fetchHistory(days){
+  const d = await jget(`${CG}/coins/pax-gold/market_chart?vs_currency=cny&days=${days}`);
+  if(!d.prices || !d.prices.length) throw new Error("无历史数据");
+  return d.prices.map(p => ({t:p[0], ounce:p[1], gram:p[1]/OZ}));
+}
+
+// 将（可能是小时级的）序列重采样为日线：每个自然日取当日最后一个价格
+function toDaily(arr){
+  const map = new Map();
+  for(const s of arr){
+    const d = new Date(s.t);
+    const key = d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();
+    map.set(key, s); // 后来的覆盖前面的 => 当日收盘
+  }
+  return [...map.values()].sort((a,b)=>a.t-b.t);
+}
+
+// 分析用日线：365 天（CoinGecko >90 天即为日线）
+async function fetchDaily(){
+  const arr = await fetchHistory(365);
+  return toDaily(arr);
+}
+
+function cacheKey(days){ return "gold_hist_"+days; }
+function saveCache(days,data){ try{ localStorage.setItem(cacheKey(days), JSON.stringify({ts:Date.now(),data})); }catch(e){} }
+function loadCache(days){ try{ const s=localStorage.getItem(cacheKey(days)); return s?JSON.parse(s):null; }catch(e){ return null; } }
+
+/* ---------------- 指标计算 ---------------- */
+function sma(arr, win){
+  const out = new Array(arr.length).fill(null);
+  let sum = 0;
+  for(let i=0;i<arr.length;i++){
+    sum += arr[i];
+    if(i>=win) sum -= arr[i-win];
+    if(i>=win-1) out[i] = sum/win;
+  }
+  return out;
+}
+function rsi(arr, period=14){
+  if(arr.length<=period) return null;
+  let gain=0, loss=0;
+  for(let i=1;i<=period;i++){ const c=arr[i]-arr[i-1]; if(c>=0) gain+=c; else loss-=c; }
+  let ag=gain/period, al=loss/period;
+  for(let i=period+1;i<arr.length;i++){
+    const c=arr[i]-arr[i-1];
+    ag=(ag*(period-1)+(c>0?c:0))/period;
+    al=(al*(period-1)+(c<0?-c:0))/period;
+  }
+  if(al===0) return 100;
+  return 100 - 100/(1+ag/al);
+}
+
+/* ---------------- 交易参考逻辑 ---------------- */
+function buildAdvice(){
+  const base = daily.length ? daily : series;   // 优先用日线，退化时用当前序列
+  if(!base.length) return;
+  const grams = base.map(s=>s.gram);
+  const price = live ? live.cny_ounce/OZ : grams[grams.length-1];
+  const ma20 = sma(grams,Math.min(20,grams.length))[grams.length-1];
+  const ma50v = grams.length>=50 ? sma(grams,50)[grams.length-1] : null;
+  const r = rsi(grams,14);
+  // 支撑压力：取近段极值
+  const look = Math.min(grams.length, 60);
+  const recent = grams.slice(-look);
+  const support = Math.min(...recent);
+  const resist = Math.max(...recent);
+
+  // 趋势判断
+  let trend, badge, badgeColor, txt;
+  const upTrend = ma20 && ma50v && price>ma20 && ma20>=ma50v;
+  const downTrend = ma20 && ma50v && price<ma20 && ma20<ma50v;
+  if(upTrend){ trend="up"; badge="偏多 / 上升趋势"; badgeColor="var(--up)"; txt="价格运行在均线之上，多头占优，回调不破支撑可视为买入机会。"; }
+  else if(downTrend){ trend="down"; badge="偏空 / 下降趋势"; badgeColor="var(--down)"; txt="价格运行在均线之下，空头占优，建议等待企稳信号，不宜盲目抄底。"; }
+  else { trend="range"; badge="震荡 / 方向不明"; badgeColor="var(--gold2)"; txt="价格在均线附近反复，处于震荡区间，宜高抛低吸、控制仓位。"; }
+
+  // 买入区间：支撑位 与 MA20 取较合理下沿
+  const anchor = ma20 ? Math.min(ma20, support*1.01) : support*1.01;
+  const buyLow = Math.min(support, anchor*0.995);
+  const buyHigh = Math.max(support*1.015, anchor);
+  // 卖出：压力位（若已超买则贴近现价）
+  const sellPx = (r!=null && r>70) ? Math.max(price, resist*0.99) : resist;
+  // 止损：支撑下方约 2.5%
+  const stopPx = support*0.975;
+
+  $("buyLow").textContent = fmt(buyLow);
+  $("buyHigh").textContent = fmt(buyHigh);
+  $("sellPx").textContent = fmt(sellPx);
+  $("stopPx").textContent = fmt(stopPx);
+  $("rsi").textContent = r!=null?fmt(r,1):"--";
+  $("ma20").textContent = fmt(ma20);
+  $("ma50").textContent = ma50v?fmt(ma50v):"--";
+  $("support").textContent = fmt(support);
+  $("resist").textContent = fmt(resist);
+
+  let rsiState="";
+  if(r!=null){
+    if(r>=70) rsiState='<span style="color:var(--up)">超买，警惕回调</span>';
+    else if(r<=30) rsiState='<span style="color:var(--down)">超卖，可能反弹</span>';
+    else rsiState='<span style="color:var(--muted)">中性</span>';
+  }
+  $("rsiState").innerHTML = rsiState;
+
+  const sig=$("signal"); sig.style.borderColor=badgeColor;
+  const b=$("sigBadge"); b.style.background=badgeColor; b.style.color="#141924"; b.textContent=badge;
+  $("sigText").textContent = txt;
+  $("sigText").className="";
+
+  // 交易原则
+  const dist = (a,b)=> ((a-b)/b*100);
+  const rules = [
+    `<b>顺势而为</b>：当前判断为「${badge}」。上升趋势以回调买入为主，下降趋势以反弹减仓为主，震荡则严格高抛低吸。`,
+    `<b>分批买入</b>：价格回落到 <b>${fmt(buyLow)}–${fmt(buyHigh)} 元/克</b>（支撑 ${fmt(support)} / MA20 ${fmt(ma20)} 附近）时分 2–3 批建仓，不追高、不满仓。`,
+    `<b>逢高兑现</b>：价格上探到压力位 <b>${fmt(sellPx)} 元/克</b> 附近，或 RSI>70 出现超买时，分批减仓锁定利润。`,
+    `<b>严格止损</b>：跌破 <b>${fmt(stopPx)} 元/克</b>（支撑下方约 2.5%）且无法快速收回，应止损离场，单笔亏损建议控制在本金 2–3% 以内。`,
+    `<b>指标辅助</b>：RSI 高于 70 谨慎追多、低于 30 可留意反弹；价格站上/跌破 MA20、MA50 可作为多空切换参考。`,
+    `<b>仓位管理</b>：黄金适合作为资产配置的一部分，建议以定投+波段结合，避免杠杆与频繁交易。`,
+  ];
+  $("ruleList").innerHTML = rules.map(r=>`<li>${r}</li>`).join("");
+}
+
+/* ---------------- Canvas 绘图 ---------------- */
+const cv = $("chart"), ctx = cv.getContext("2d");
+let plot = null; // 记录绘图坐标映射用于悬浮
+
+function drawChart(){
+  const dpr = window.devicePixelRatio||1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w*dpr; cv.height = h*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  if(!series.length) return;
+
+  const padL=54, padR=14, padT=14, padB=26;
+  const iw=w-padL-padR, ih=h-padT-padB;
+  const vals = series.map(s=>s.gram);
+  let min=Math.min(...vals), max=Math.max(...vals);
+  const rg=(max-min)||1; min-=rg*0.08; max+=rg*0.08;
+  const n=series.length;
+  const X = i => padL + (n<=1?iw/2:iw*i/(n-1));
+  const Y = v => padT + ih*(1-(v-min)/(max-min));
+
+  // 网格 + Y 轴标签
+  ctx.font="11px -apple-system,Segoe UI,sans-serif";
+  ctx.textBaseline="middle";
+  const gLines=5;
+  for(let i=0;i<=gLines;i++){
+    const val=min+(max-min)*i/gLines;
+    const y=Y(val);
+    ctx.strokeStyle="rgba(255,255,255,.06)"; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(w-padR,y); ctx.stroke();
+    ctx.fillStyle="#8b97ad"; ctx.textAlign="right";
+    ctx.fillText(val.toFixed(0), padL-8, y);
+  }
+  // X 轴时间标签
+  ctx.textAlign="center"; ctx.textBaseline="top";
+  const ticks=Math.min(6,n);
+  for(let i=0;i<ticks;i++){
+    const idx=Math.round((n-1)*i/(ticks-1||1));
+    const d=new Date(series[idx].t);
+    const lab=(curRange==="1")? `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`
+             : `${d.getMonth()+1}/${d.getDate()}`;
+    ctx.fillStyle="#8b97ad";
+    ctx.fillText(lab, X(idx), h-padB+6);
+  }
+
+  // 面积渐变
+  const grad=ctx.createLinearGradient(0,padT,0,padT+ih);
+  grad.addColorStop(0,"rgba(255,207,92,.28)");
+  grad.addColorStop(1,"rgba(255,207,92,0)");
+  ctx.beginPath();
+  series.forEach((s,i)=>{ const x=X(i),y=Y(s.gram); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.lineTo(X(n-1),padT+ih); ctx.lineTo(X(0),padT+ih); ctx.closePath();
+  ctx.fillStyle=grad; ctx.fill();
+
+  // 金价线
+  ctx.beginPath();
+  series.forEach((s,i)=>{ const x=X(i),y=Y(s.gram); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.strokeStyle="#ffcf5c"; ctx.lineWidth=2; ctx.lineJoin="round"; ctx.stroke();
+
+  // 均线叠加：按“每日点数 × N 日”换算真实窗口
+  const rc=RANGES.find(r=>r.key===curRange);
+  const spanDays=(series[n-1].t-series[0].t)/86400000 || 1;
+  const perDay=n/spanDays;
+  const win=(rc&&rc.maDays)?Math.max(2,Math.round(perDay*rc.maDays)):0;
+  const showMa = win>=2 && win<n;
+  $("legMa").style.display = showMa?"":"none";
+  if(showMa){
+    const ma=sma(vals,win);
+    ctx.beginPath(); let started=false;
+    ma.forEach((v,i)=>{ if(v==null) return; const x=X(i),y=Y(v); started?ctx.lineTo(x,y):(ctx.moveTo(x,y),started=true); });
+    ctx.strokeStyle="rgba(91,140,255,.9)"; ctx.lineWidth=1.5; ctx.stroke();
+    $("maLabel").textContent=`MA${rc.maDays} 日均线`;
+  }
+
+  // 悬浮十字线
+  if(hoverIdx>=0 && hoverIdx<n){
+    const x=X(hoverIdx), y=Y(series[hoverIdx].gram);
+    ctx.strokeStyle="rgba(255,255,255,.25)"; ctx.setLineDash([4,4]); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x,padT); ctx.lineTo(x,padT+ih); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fillStyle="#ffcf5c"; ctx.fill();
+    ctx.strokeStyle="#20160a"; ctx.lineWidth=2; ctx.stroke();
+  }
+  plot={padL,padR,padT,iw,ih,n,X};
+}
+
+/* 悬浮提示 */
+function onMove(e){
+  if(!plot||!series.length) return;
+  const rect=cv.getBoundingClientRect();
+  const cx=(e.touches?e.touches[0].clientX:e.clientX)-rect.left;
+  let idx=Math.round((cx-plot.padL)/(plot.iw/((plot.n-1)||1)));
+  idx=Math.max(0,Math.min(plot.n-1,idx));
+  hoverIdx=idx; drawChart();
+  const s=series[idx];
+  const tip=$("tip");
+  const d=new Date(s.t);
+  const dstr=(curRange==="1")
+    ? `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`
+    : `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
+  tip.innerHTML=`<div class="d">${dstr}</div><div class="p">${fmt(s.gram)} 元/克</div><div class="d">${fmt(s.ounce)} 元/盎司</div>`;
+  const x=plot.X(idx);
+  tip.style.left=Math.max(60,Math.min(cv.clientWidth-60,x))+"px";
+  tip.style.top=(rect?plot.padT+10:0)+"px";
+  tip.style.opacity="1";
+}
+function onLeave(){ hoverIdx=-1; $("tip").style.opacity="0"; drawChart(); }
+cv.addEventListener("mousemove",onMove);
+cv.addEventListener("mouseleave",onLeave);
+cv.addEventListener("touchstart",onMove,{passive:true});
+cv.addEventListener("touchmove",onMove,{passive:true});
+cv.addEventListener("touchend",onLeave);
+
+/* ---------------- 界面刷新 ---------------- */
+function renderLive(){
+  if(!live) return;
+  const gram=live.cny_ounce/OZ;
+  $("pxGram").textContent=fmt(gram);
+  $("pxOunce").textContent=fmt(live.cny_ounce);
+  $("pxUsd").textContent=live.usd_ounce?fmt(live.usd_ounce):"--";
+  if(live.chg24!=null){
+    const up=live.chg24>=0;
+    const c=$("chg"); c.textContent=(up?"+":"")+fmt(live.chg24,2)+"%";
+    c.style.color=up?"var(--up)":"var(--down)";
+    const absv=live.cny_ounce - live.cny_ounce/(1+live.chg24/100);
+    $("chgAbs").textContent=(up?"+":"")+fmt(absv/OZ,2)+" 元/克（较昨日）";
+  }else{ $("chg").textContent="--"; $("chgAbs").textContent="暂无涨跌数据"; }
+}
+function renderRangeStats(){
+  if(!series.length) return;
+  const g=series.map(s=>s.gram);
+  $("rHigh").textContent=fmt(Math.max(...g));
+  $("rLow").textContent=fmt(Math.min(...g));
+}
+
+/* ---------------- 加载流程 ---------------- */
+function showErr(msg){ const e=$("err"); e.style.display="block"; e.textContent=msg; }
+function hideErr(){ $("err").style.display="none"; }
+
+async function loadRange(days,{silent=false}={}){
+  if(!silent) $("updated").textContent="加载中…";
+  try{
+    const data=await fetchHistory(days);
+    series=data; saveCache(days,data); hideErr();
+  }catch(e){
+    const c=loadCache(days);
+    if(c){ series=c.data; showErr("实时历史获取失败，已显示本地缓存数据。"); }
+    else { showErr("历史数据获取失败："+e.message+"（接口可能限流，请稍后点击刷新）"); return; }
+  }
+  renderRangeStats(); drawChart(); buildAdvice();
+}
+
+async function loadDaily(){
+  try{
+    daily=await fetchDaily(); saveCache("daily",daily);
+  }catch(e){
+    const c=loadCache("daily"); if(c) daily=c.data;
+    console.warn("daily fail",e);
+  }
+}
+
+async function refreshAll(){
+  await Promise.all([
+    loadRange(curRange),
+    loadDaily(),
+    fetchLive().then(v=>live=v)
+  ]);
+  renderLive(); buildAdvice();
+  $("updated").textContent="更新于 "+new Date().toLocaleTimeString("zh-CN");
+}
+
+/* 区间按钮 */
+function initRanges(){
+  const box=$("ranges");
+  RANGES.forEach(r=>{
+    const b=document.createElement("button");
+    b.className="range"+(r.key===curRange?" active":"");
+    b.textContent=r.label; b.dataset.k=r.key;
+    b.onclick=async()=>{
+      curRange=r.key;
+      [...box.children].forEach(c=>c.classList.toggle("active",c.dataset.k===r.key));
+      await loadRange(curRange);
+    };
+    box.appendChild(b);
+  });
+}
+
+let timer=null;
+$("auto").addEventListener("change",e=>{
+  if(e.target.checked){ timer=setInterval(refreshAll,60000); }
+  else { clearInterval(timer); timer=null; }
+});
+$("refresh").addEventListener("click",refreshAll);
+window.addEventListener("resize",drawChart);
+
+/* 启动 */
+initRanges();
+refreshAll();
+</script>
+</body>
+</html>
